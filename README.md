@@ -1,18 +1,20 @@
 # Document Extraction Client App
 
-PdfPig と Microsoft Foundry Hosted Agent を使った PDF 文書抽出のサンプルです。
+PdfPig、Open XML SDK と Microsoft Foundry Hosted Agent を使った文書抽出のサンプルです。
 
 ## Projects
 
 - `src/DocumentExtractionClientApp`
   - .NET 11 Console App
-  - 引数で指定した text-layer PDF の outline を表示します。
+  - 引数で指定した text-layer PDF または `.docx` の outline を表示します。
+  - `.docx` は本文テキストと見出しレベルを抽出します。
 - `src/DocumentExtractionHostedAgent`
   - .NET 10 Microsoft Agent Framework agent
   - Foundry Hosted Agent の Responses 2.0.0 endpoint として動作します。
   - Hosted session の `$HOME` 配下にアップロードされた PDF を PdfPig のローカルツールで抽出します。
 
 PdfPig は PDF に埋め込まれた text layer を読みます。scan-only PDF の OCR は対象外です。
+Open XML SDK は `.docx` の本文と見出しを読みます。`.docm`、旧 `.doc`、表、埋め込み画像は対象外です。
 
 ## Prerequisites
 
@@ -41,6 +43,7 @@ $env:AZURE_DEV_USER_AGENT = "microsoft_foundry_skill"
 
 ```powershell
 dotnet run --project src/DocumentExtractionClientApp/DocumentExtractionClientApp.csproj -- path/to/document.pdf
+dotnet run --project src/DocumentExtractionClientApp/DocumentExtractionClientApp.csproj -- path/to/document.docx
 ```
 
 ## Hosted Agent local run
@@ -176,3 +179,4 @@ azd down
 
 - [ADR-0001: Use .NET 10 Foundry code deploy](docs/adr/0001-use-dotnet10-foundry-code-deploy.md)
 - [ADR-0002: Use Responses PDF tool](docs/adr/0002-use-responses-pdf-tool.md)
+- [ADR-0003: Use Open XML for DOCX extraction](docs/adr/0003-use-openxml-for-docx.md)
