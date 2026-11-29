@@ -1,0 +1,19 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <NoWarn>$(NoWarn);MEDE0001;EXTEXP0019;CTDE0001</NoWarn>
+    <UserSecretsId>0d9e5160-f84c-4cb4-bef5-c99cd4d380e2</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Azure.AI.Projects" Version="3.0.0-beta.2" />
+    <PackageReference Include="CommunityToolkit.DocumentExtraction.PdfPig" Version="1.0.0-preview" />
+    <PackageReference Include="DotNetEnv" Version="3.2.0" />
+    <PackageReference Include="Microsoft.Agents.AI.Foundry.Hosting" Version="1.22.0-preview.260918.1" />
+    <PackageReference Include="Microsoft.Extensions.DocumentExtraction" Version="11.0.1-preview.1.26570.2" />
+  </ItemGroup>
+
+</Project>
