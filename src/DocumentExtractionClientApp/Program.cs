@@ -1,5 +1,9 @@
 ﻿using DocumentExtractionClientApp;
 
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DocumentExtraction;
+using Microsoft.Extensions.Documents;
+
 if (args.Length != 1)
 {
     Console.Error.WriteLine("Usage: DocumentExtractionClientApp <path-to-document.pdf-or-docx>");
@@ -13,18 +17,22 @@ if (!File.Exists(path))
     return 1;
 }
 
-if (!DocumentOutlineExtractor.IsSupportedFile(path))
+if (!DocumentExtractionClientFactory.IsSupportedFile(path))
 {
     Console.Error.WriteLine(
         $"Unsupported document format '{Path.GetExtension(path)}'. Use .pdf or .docx.");
     return 1;
 }
 
-DocumentOutline document;
+ExtractionDocument document;
 try
 {
+    using DocumentExtractionClient extractor = DocumentExtractionClientFactory.Create(path);
     await using FileStream input = File.OpenRead(path);
-    document = await DocumentOutlineExtractor.ExtractAsync(input, Path.GetFileName(path));
+    document = await extractor.ExtractAsync(
+        input,
+        Path.GetFileName(path),
+        DocumentExtractionClientFactory.GetMediaType(path));
 }
 catch (InvalidDataException exception)
 {
@@ -35,21 +43,33 @@ catch (InvalidDataException exception)
 Console.WriteLine($"{document.Identifier}: {document.Sections.Count} sections");
 Console.WriteLine();
 
-foreach (DocumentOutlineSection section in document.Sections)
+foreach (ExtractionDocumentSection section in document.Sections)
 {
-    int? pageNumber = section.PageNumber;
+    int? pageNumber = section.Sources.FirstOrDefault()?.Page.PageNumber;
     Console.WriteLine($"Section (page {pageNumber?.ToString() ?? "?"}), {section.Elements.Count} elements");
 
-    foreach (DocumentOutlineElement element in section.Elements)
+    foreach (ExtractionDocumentElement element in section.Elements)
     {
-        string text = element.Text.ReplaceLineEndings(" ");
+        string text = element.Content is TextContent textContent
+            ? textContent.Text.ReplaceLineEndings(" ")
+            : string.Empty;
 
         if (text.Length > 70)
         {
             text = $"{text[..67]}...";
         }
 
-        Console.WriteLine($"  [{element.Kind}] {text}");
+        string kind = element switch
+        {
+            ExtractionDocumentTextElement { HeadingLevel: { } level } => $"heading {level}",
+            ExtractionDocumentTextElement textElement => textElement.Role ?? "text",
+            ExtractionDocumentTableElement table =>
+                $"table {table.Cells.RowCount}x{table.Cells.ColumnCount}",
+            ExtractionDocumentImageElement => "image",
+            _ => element.GetType().Name,
+        };
+
+        Console.WriteLine($"  [{kind}] {text}");
     }
 }
 

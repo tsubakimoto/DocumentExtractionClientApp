@@ -8,7 +8,7 @@ deciders: @tsubakimoto
 
 ## Context and Problem Statement
 
-`src/DocumentExtractionClientApp` は PdfPig で text-layer PDF を抽出する Console App であり、現在は Word 文書を読み取れない。既存のローカル実行構成を維持したまま、`.docx` の本文テキストと見出し情報を抽出できるようにする必要がある。
+`src/DocumentExtractionClientApp` は PdfPig で text-layer PDF を抽出する Console App であり、現在は Word 文書を読み取れない。既存のローカル実行構成と `DocumentExtractionClient` contract を維持したまま、`.docx` の本文テキストと見出し情報を抽出できるようにする必要がある。
 
 今回の対象は Console App のみとする。Hosted Agent、`.docm`、旧 `.doc`、表、埋め込み画像は対象外である。
 
@@ -43,6 +43,7 @@ deciders: @tsubakimoto
 
 - Console App の package reference に Open XML SDK が追加されている。
 - `.docx` の本文テキストと見出しレベルが抽出されるテストが通る。
+- `WordDocumentExtractionClient` が `DocumentExtractionClient` を継承し、`ExtractAsync` から Open XML の実抽出処理を行う。
 - `.docx` 以外の未対応形式が明示的に拒否される。
 - 既存の `.pdf` 抽出動作を回帰テストと手動実行で確認できる。
 - `src/DocumentExtractionHostedAgent` と Azure deployment の構成が変更されていない。

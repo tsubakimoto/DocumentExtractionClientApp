@@ -4,9 +4,12 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Documents;
+
 namespace DocumentExtractionClientApp.Tests;
 
-public sealed class DocumentOutlineExtractorTests
+public sealed class WordDocumentExtractionClientTests
 {
     [Fact]
     public async Task ExtractAsync_ReadsDocxBodyTextAndHeadings()
@@ -16,27 +19,46 @@ public sealed class DocumentOutlineExtractorTests
             new ParagraphSpec("The first paragraph."),
             new ParagraphSpec("A deeper heading", "Heading2"));
 
-        DocumentOutline result = await DocumentOutlineExtractor.ExtractAsync(input, "sample.docx");
+        using var extractor = new WordDocumentExtractionClient();
+        ExtractionDocument result = await extractor.ExtractAsync(
+            input,
+            "sample.docx",
+            WordDocumentExtractionClient.MediaType);
 
+        Assert.True(input.CanRead);
         Assert.Equal("sample.docx", result.Identifier);
-        DocumentOutlineSection section = Assert.Single(result.Sections);
-        Assert.Null(section.PageNumber);
+        ExtractionDocumentSection section = Assert.Single(result.Sections);
         Assert.Collection(
             section.Elements,
             element =>
             {
-                Assert.Equal("heading 1", element.Kind);
-                Assert.Equal("Introduction", element.Text);
+                ExtractionDocumentTextElement textElement =
+                    Assert.IsType<ExtractionDocumentTextElement>(element);
+                Assert.Equal("heading", textElement.Role);
+                Assert.Equal(1, textElement.HeadingLevel);
+                Assert.Equal(
+                    "Introduction",
+                    Assert.IsType<TextContent>(textElement.Content).Text);
             },
             element =>
             {
-                Assert.Equal("text", element.Kind);
-                Assert.Equal("The first paragraph.", element.Text);
+                ExtractionDocumentTextElement textElement =
+                    Assert.IsType<ExtractionDocumentTextElement>(element);
+                Assert.Null(textElement.Role);
+                Assert.Null(textElement.HeadingLevel);
+                Assert.Equal(
+                    "The first paragraph.",
+                    Assert.IsType<TextContent>(textElement.Content).Text);
             },
             element =>
             {
-                Assert.Equal("heading 2", element.Kind);
-                Assert.Equal("A deeper heading", element.Text);
+                ExtractionDocumentTextElement textElement =
+                    Assert.IsType<ExtractionDocumentTextElement>(element);
+                Assert.Equal("heading", textElement.Role);
+                Assert.Equal(2, textElement.HeadingLevel);
+                Assert.Equal(
+                    "A deeper heading",
+                    Assert.IsType<TextContent>(textElement.Content).Text);
             });
     }
 
@@ -48,11 +70,17 @@ public sealed class DocumentOutlineExtractorTests
                 new Run(new Text("Hello ")),
                 new Run(new Text("Word"))));
 
-        DocumentOutline result = await DocumentOutlineExtractor.ExtractAsync(input, "runs.docx");
+        using var extractor = new WordDocumentExtractionClient();
+        ExtractionDocument result = await extractor.ExtractAsync(
+            input,
+            "runs.docx",
+            WordDocumentExtractionClient.MediaType);
 
-        DocumentOutlineElement element = Assert.Single(Assert.Single(result.Sections).Elements);
-        Assert.Equal("text", element.Kind);
-        Assert.Equal("Hello Word", element.Text);
+        ExtractionDocumentTextElement element =
+            Assert.IsType<ExtractionDocumentTextElement>(
+                Assert.Single(Assert.Single(result.Sections).Elements));
+        Assert.Null(element.Role);
+        Assert.Equal("Hello Word", Assert.IsType<TextContent>(element.Content).Text);
     }
 
     [Fact]
@@ -60,12 +88,17 @@ public sealed class DocumentOutlineExtractorTests
     {
         await using var input = new MemoryStream(CreatePdf("Hello PdfPig"));
 
-        DocumentOutline result = await DocumentOutlineExtractor.ExtractAsync(input, "sample.pdf");
+        using var extractor = DocumentExtractionClientFactory.Create("sample.pdf");
+        ExtractionDocument result = await extractor.ExtractAsync(
+            input,
+            "sample.pdf",
+            DocumentExtractionClientFactory.GetMediaType("sample.pdf"));
 
         Assert.Equal("sample.pdf", result.Identifier);
         Assert.Contains(
             Assert.Single(result.Sections).Elements,
-            element => element.Text.Contains("Hello PdfPig", StringComparison.Ordinal));
+            element => element.Content is TextContent textContent &&
+                textContent.Text.Contains("Hello PdfPig", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -73,8 +106,8 @@ public sealed class DocumentOutlineExtractorTests
     {
         await using var input = new MemoryStream([1, 2, 3]);
 
-        NotSupportedException exception = await Assert.ThrowsAsync<NotSupportedException>(
-            () => DocumentOutlineExtractor.ExtractAsync(input, "sample.doc"));
+        NotSupportedException exception = Assert.Throws<NotSupportedException>(
+            () => DocumentExtractionClientFactory.Create("sample.doc"));
 
         Assert.Contains(".docx", exception.Message, StringComparison.Ordinal);
     }
@@ -84,8 +117,12 @@ public sealed class DocumentOutlineExtractorTests
     {
         await using var input = new MemoryStream(Encoding.UTF8.GetBytes("not a word document"));
 
+        using var extractor = new WordDocumentExtractionClient();
         await Assert.ThrowsAsync<InvalidDataException>(
-            () => DocumentOutlineExtractor.ExtractAsync(input, "broken.docx"));
+            () => extractor.ExtractAsync(
+                input,
+                "broken.docx",
+                WordDocumentExtractionClient.MediaType));
     }
 
     private static MemoryStream CreateDocx(params ParagraphSpec[] paragraphs)

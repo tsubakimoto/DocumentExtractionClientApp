@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);MEDE0001;EXTEXP0019</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

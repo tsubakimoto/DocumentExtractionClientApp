@@ -7,7 +7,7 @@ PdfPig、Open XML SDK と Microsoft Foundry Hosted Agent を使った文書抽�
 - `src/DocumentExtractionClientApp`
   - .NET 11 Console App
   - 引数で指定した text-layer PDF または `.docx` の outline を表示します。
-  - `.docx` は本文テキストと見出しレベルを抽出します。
+  - `.docx` は `WordDocumentExtractionClient.ExtractAsync` で本文テキストと見出しレベルを抽出します。
 - `src/DocumentExtractionHostedAgent`
   - .NET 10 Microsoft Agent Framework agent
   - Foundry Hosted Agent の Responses 2.0.0 endpoint として動作します。
